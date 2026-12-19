@@ -1,130 +1,435 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MineGuard Command Center</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <div class="shell">
-      <header class="topbar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MINEGUARD // 16-Bit Subsurface Telemetry &amp; Hazard Fusion</title>
+  <!-- Pixel Art Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body class="min-h-screen relative selection:bg-emerald-500 selection:text-black">
+
+  <!-- FULL-SCREEN INTERACTIVE MINECRAFT MINESHAFT CANVAS BACKGROUND -->
+  <canvas id="mine-world-canvas" aria-hidden="true" class="fixed inset-0 w-full h-full z-0 pointer-events-none"></canvas>
+
+  <!-- FOREGROUND HUD & TELEMETRY OVERLAY -->
+  <main class="relative z-10 max-w-7xl mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-4">
+
+    <!-- TOP MINEGUARD HUD BAR -->
+    <header class="mc-panel p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Brand & Helmet Node -->
+      <div class="flex items-center gap-3">
+        <!-- Pixel Smart Helmet Icon -->
+        <div class="mc-slot w-12 h-12 flex items-center justify-center shrink-0">
+          <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="6" y="1" width="4" height="2" fill="#facc15"/>
+            <rect x="4" y="3" width="8" height="2" fill="#eab308"/>
+            <rect x="3" y="5" width="10" height="4" fill="#ca8a04"/>
+            <rect x="6" y="5" width="4" height="3" fill="#38bdf8"/>
+            <rect x="7" y="6" width="2" height="1" fill="#e0f2fe"/>
+            <rect x="2" y="9" width="12" height="2" fill="#a16207"/>
+            <rect x="4" y="11" width="8" height="3" fill="#eab308"/>
+          </svg>
+        </div>
+
         <div>
-          <p class="eyebrow">MineGuard</p>
-          <h1>Command Center</h1>
-        </div>
-        <div class="header-actions">
-          <button id="themeToggle" type="button" aria-label="Toggle theme">Paper</button>
-          <div class="shift">
-            <span>Shift ID: 2026-09-19-001</span>
-            <strong id="clock">14:35 IST</strong>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-pixel text-sm sm:text-base md:text-lg text-amber-300 mc-shadow tracking-wide">
+              MINEGUARD OS
+            </h1>
+            <span id="link-status" role="status" class="px-2 py-0.5 bg-zinc-900 border border-zinc-600 text-slate-300 font-pixel text-[9px]">
+              WAITING FOR HELMET
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-lg sm:text-xl text-slate-300 mt-0.5 mc-shadow-sm">
+            <span id="node-label" class="text-cyan-300 break-all">NODE: —</span>
+            <span class="text-slate-500">|</span>
+            <span id="hud-clock" class="text-emerald-300">UPTIME —</span>
           </div>
         </div>
-      </header>
+      </div>
 
-      <main class="dashboard">
-        <section class="panel alert-panel" aria-label="Alert panel">
-          <div class="panel-head">
-            <h2>Priority Alerts</h2>
-            <span class="count">5 active</span>
-          </div>
-          <div id="alerts" class="alert-list"></div>
-        </section>
+      <a id="mode-switch" href="?mode=demo" class="mc-hotbar-btn px-3 py-2 font-pixel text-[9px] text-amber-300">
+        OPEN DEMO
+      </a>
+    </header>
 
-        <section class="panel feed-panel" aria-label="Real-time worker feed">
-          <div class="panel-head">
-            <h2>Real-Time Feed</h2>
-            <span class="live-dot">Live LoRa mesh</span>
-          </div>
-          <div id="workers" class="worker-list"></div>
-        </section>
+    <noscript><p class="mc-panel p-3">JavaScript is required to receive helmet telemetry.</p></noscript>
+    <section id="demo-controls" class="mc-panel p-3 flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Demo controls" hidden>
+      <span class="font-pixel text-[9px] text-amber-300 mr-2">SIMULATION ONLY</span>
+        <button data-scenario="safe" id="slot-safe" class="mc-hotbar-btn mc-hotbar-active px-2.5 py-1.5 text-left cursor-pointer" title="Safe Shaft">
+          <div class="font-pixel text-[8px] text-slate-400">[1]</div>
+          <div class="text-base sm:text-lg leading-none text-emerald-300 mc-shadow-sm">Safe Shaft</div>
+        </button>
 
-        <section class="panel status-panel" aria-label="Network and shift status">
-          <div class="panel-head">
-            <h2>Quick Status</h2>
-            <span id="latency-pill" class="signal-pill">280 ms</span>
-          </div>
-          <div class="metric-grid">
-            <article>
-              <span>Mesh online</span>
-              <strong>5/5</strong>
-            </article>
-            <article>
-              <span>Signal quality</span>
-              <strong>Strong</strong>
-            </article>
-            <article>
-              <span>Battery avg</span>
-              <strong id="battery">78%</strong>
-            </article>
-            <article>
-              <span>Last sync</span>
-              <strong id="sync">2s ago</strong>
-            </article>
-          </div>
-          <div class="incident-summary">
-            <h3>Incidents This Shift</h3>
-            <p><strong>0</strong> confirmed falls</p>
-            <p><strong>2</strong> heat alerts</p>
-            <p><strong>1</strong> false alarm</p>
-          </div>
-          <div class="rescue-estimate">
-            <span>Rescue ETA</span>
-            <strong>12 min</strong>
-            <small>Surface to Tunnel 7 via primary shaft</small>
-          </div>
-        </section>
+        <button data-scenario="gas" id="slot-gas" class="mc-hotbar-btn px-2.5 py-1.5 text-left cursor-pointer" title="Gas Pocket">
+          <div class="font-pixel text-[8px] text-slate-400">[2]</div>
+          <div class="text-base sm:text-lg leading-none text-lime-300 mc-shadow-sm">Gas Pocket</div>
+        </button>
 
-        <section class="panel map-panel" aria-label="Mine topology and hazards">
-          <div class="panel-head">
-            <h2>Mine Topology & Hazards</h2>
-            <div class="map-tools">
-              <button type="button" id="routesToggle" class="icon-button active" title="Show all routes">Routes</button>
-              <button type="button" id="viewToggle" class="icon-button" title="Toggle depth view">3D</button>
-              <button type="button" id="exportBtn" class="icon-button" title="Export rescue briefing">PDF</button>
+        <button data-scenario="heat" id="slot-heat" class="mc-hotbar-btn px-2.5 py-1.5 text-left cursor-pointer" title="Lava Heat">
+          <div class="font-pixel text-[8px] text-slate-400">[3]</div>
+          <div class="text-base sm:text-lg leading-none text-amber-300 mc-shadow-sm">Lava Heat</div>
+        </button>
+
+        <button data-scenario="critical" id="slot-critical" class="mc-hotbar-btn px-2.5 py-1.5 text-left cursor-pointer" title="Cave-In / Critical">
+          <div class="font-pixel text-[8px] text-slate-400">[4]</div>
+          <div class="text-base sm:text-lg leading-none text-red-400 mc-shadow-sm">Critical!</div>
+        </button>
+
+        <button id="btn-fluctuate" class="mc-hotbar-btn px-2.5 py-1.5 text-left cursor-pointer">
+          <div class="font-pixel text-[8px] text-cyan-400">[AUTO]</div>
+          <div id="label-fluctuate" class="text-base sm:text-lg leading-none text-cyan-200 mc-shadow-sm">Noise: ON</div>
+        </button>
+
+        <button data-toggle-sliders id="btn-sliders" class="mc-hotbar-btn px-2.5 py-1.5 text-left cursor-pointer">
+          <div class="font-pixel text-[8px] text-purple-400">[TEST]</div>
+          <div class="text-base sm:text-lg leading-none text-purple-200 mc-shadow-sm">Sliders</div>
+        </button>
+    </section>
+
+    <!-- OPTIONAL MANUAL SLIDER OVERRIDE DRAWER -->
+    <section id="custom-slider-drawer" class="mc-panel p-4 space-y-3" hidden>
+      <div class="flex items-center justify-between border-b-2 border-zinc-700 pb-2">
+        <span class="font-pixel text-[10px] sm:text-xs text-purple-300 mc-shadow">DEMO SENSOR CONTROLS</span>
+        <button data-toggle-sliders class="font-pixel text-[10px] text-red-400 hover:text-red-300 cursor-pointer">[X] CLOSE</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-lg">
+        <div class="mc-slot p-2.5">
+          <div class="flex justify-between text-amber-300"><span id="label-mq7">MQ-7 (CO ppm):</span><span id="sld-val-mq7">14</span></div>
+          <input type="range" id="sld-mq7" aria-labelledby="label-mq7" min="0" max="150" value="14" class="mc-slider w-full mt-1">
+        </div>
+        <div class="mc-slot p-2.5">
+          <div class="flex justify-between text-cyan-300"><span id="label-mq4">MQ-4 (CH4 ppm):</span><span id="sld-val-mq4">310</span></div>
+          <input type="range" id="sld-mq4" aria-labelledby="label-mq4" min="0" max="6000" step="20" value="310" class="mc-slider w-full mt-1">
+        </div>
+        <div class="mc-slot p-2.5">
+          <div class="flex justify-between text-lime-300"><span id="label-mq135">MQ-135 (AQ ppm):</span><span id="sld-val-mq135">140</span></div>
+          <input type="range" id="sld-mq135" aria-labelledby="label-mq135" min="0" max="1000" step="10" value="140" class="mc-slider w-full mt-1">
+        </div>
+        <div class="mc-slot p-2.5">
+          <div class="flex justify-between text-rose-400"><span id="label-hr">Heart Rate (BPM):</span><span id="sld-val-hr">76</span></div>
+          <input type="range" id="sld-hr" aria-labelledby="label-hr" min="45" max="175" value="76" class="mc-slider w-full mt-1">
+        </div>
+        <div class="mc-slot p-2.5">
+          <div class="flex justify-between text-sky-300"><span id="label-spo2">SpO2 (%):</span><span id="sld-val-spo2">98</span></div>
+          <input type="range" id="sld-spo2" aria-labelledby="label-spo2" min="82" max="100" value="98" class="mc-slider w-full mt-1">
+        </div>
+        <div class="mc-slot p-2.5">
+          <div class="flex justify-between text-orange-300"><span id="label-temp">Temp (°C):</span><span id="sld-val-temp">26.5</span></div>
+          <input type="range" id="sld-temp" aria-labelledby="label-temp" min="15" max="50" step="0.5" value="26.5" class="mc-slider w-full mt-1">
+        </div>
+        <div class="mc-slot p-2.5">
+          <div class="flex justify-between text-blue-300"><span id="label-hum">Humidity (%):</span><span id="sld-val-hum">58</span></div>
+          <input type="range" id="sld-hum" aria-labelledby="label-hum" min="20" max="100" value="58" class="mc-slider w-full mt-1">
+        </div>
+        <div class="mc-slot p-2.5 flex items-center justify-center">
+          <button data-scenario="safe" class="mc-hotbar-btn w-full py-2 text-center text-emerald-300 font-pixel text-[10px] cursor-pointer">
+            RESET DEFAULTS
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN 3-COLUMN HUD GRID (LEFT VITALS | CENTER BEACON CORE & MINER VIEWPORT | RIGHT GAS ARRAY) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- LEFT GUI PANEL: MINER VITALS (MAX30102 + DHT11) -->
+      <section class="lg:col-span-4 mc-panel p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between border-b-2 border-zinc-700 pb-2">
+          <h2 class="font-pixel text-[11px] sm:text-xs text-rose-400 mc-shadow">MINER VITALS</h2>
+          <span class="text-base text-slate-400">MAX30102 + DHT11</span>
+        </div>
+
+        <!-- Heart Rate + Pixel Hearts Row + Mini ECG -->
+        <div class="mc-slot p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-lg text-slate-300">HEART RATE (HR)</span>
+            <span id="badge-hr" class="px-2 py-0.5 bg-zinc-900 border border-zinc-600 text-slate-300 font-pixel text-[9px]">—</span>
+          </div>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+            <div>
+              <span id="val-hr" class="font-pixel text-2xl sm:text-3xl text-rose-400 mc-shadow">—</span>
+              <span class="text-xl text-rose-200 ml-1">BPM</span>
+            </div>
+            <!-- 10 Classic Minecraft Pixel Hearts -->
+            <div id="mc-hearts-row" class="flex items-center gap-0.5"></div>
+          </div>
+          <p class="text-sm text-slate-400">PULSE ANIMATION</p>
+          <div class="bg-[#090d0b] border-2 border-black h-14 w-full overflow-hidden">
+            <canvas id="ecg-canvas" class="w-full h-full block" aria-hidden="true"></canvas>
+          </div>
+        </div>
+
+        <!-- Blood Oxygen (SpO2) + Minecraft Oxygen Bubbles -->
+        <div class="mc-slot p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-lg text-slate-300">OXYGEN SAT (SpO₂)</span>
+            <span id="badge-spo2" class="px-2 py-0.5 bg-zinc-900 border border-zinc-600 text-slate-300 font-pixel text-[9px]">—</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="val-spo2" class="font-pixel text-2xl sm:text-3xl text-sky-300 mc-shadow">—</span>
+              <span class="text-xl text-sky-200">%</span>
+            </div>
+            <!-- 10 Classic Minecraft Underwater Bubbles -->
+            <div id="mc-bubbles-row" class="flex items-center gap-1"></div>
+          </div>
+          <div class="text-base text-slate-400 flex justify-between">
+            <span id="spo2-caption">OPTICAL SENSOR</span>
+            <span id="spo2-status-text" class="text-emerald-300">—</span>
+          </div>
+        </div>
+
+        <!-- DHT11 Micro-Climate (Temperature & Humidity) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Temp -->
+          <div class="mc-slot p-2.5 space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <!-- Pixel Thermometer SVG -->
+              <svg width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <rect x="6" y="1" width="4" height="9" fill="#94a3b8"/>
+                <rect x="7" y="2" width="2" height="8" fill="#ef4444"/>
+                <rect x="5" y="10" width="6" height="5" fill="#94a3b8"/>
+                <rect x="6" y="11" width="4" height="3" fill="#ef4444"/>
+              </svg>
+              <span class="text-base text-orange-200">TEMP</span>
+            </div>
+            <div class="font-pixel text-lg sm:text-xl text-orange-400 mc-shadow">
+              <span id="val-temp">—</span>°C
+            </div>
+            <div id="tag-temp" class="text-sm text-slate-400">AMBIENT</div>
+          </div>
+
+          <!-- Humidity -->
+          <div class="mc-slot p-2.5 space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <!-- Pixel Water Drop SVG -->
+              <svg width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <rect x="7" y="2" width="2" height="2" fill="#38bdf8"/>
+                <rect x="6" y="4" width="4" height="2" fill="#38bdf8"/>
+                <rect x="5" y="6" width="6" height="3" fill="#0284c7"/>
+                <rect x="4" y="9" width="8" height="4" fill="#0284c7"/>
+                <rect x="6" y="13" width="4" height="2" fill="#0369a1"/>
+                <rect x="6" y="7" width="2" height="2" fill="#bae6fd"/>
+              </svg>
+              <span class="text-base text-sky-200">HUMIDITY</span>
+            </div>
+            <div class="font-pixel text-lg sm:text-xl text-sky-400 mc-shadow">
+              <span id="val-hum">—</span>%
+            </div>
+            <div class="text-sm text-slate-400">RELATIVE</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER COLUMN: HAZARD FUSION BEACON CORE + LIVE MINER VIEWPORT WINDOW -->
+      <section class="lg:col-span-4 flex flex-col justify-between gap-4">
+
+        <!-- Hazard Fusion Beacon Core -->
+        <div id="fusion-core-panel" class="mc-panel p-4 space-y-3 text-center">
+          <div class="flex items-center justify-between border-b-2 border-zinc-700 pb-2">
+            <span class="font-pixel text-[10px] text-amber-300 mc-shadow">HAZARD FUSION CORE</span>
+            <span id="fusion-source" class="text-sm text-slate-400">ESP32 STATUS</span>
+          </div>
+
+          <!-- Threat Score & Status Badge -->
+          <div class="mc-slot p-3 space-y-2">
+            <div class="flex items-center justify-center gap-3">
+              <!-- Pixel Beacon Crystal Icon -->
+              <svg id="beacon-icon" width="34" height="34" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <rect x="2" y="2" width="12" height="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+                <rect x="5" y="5" width="6" height="6" fill="#10b981"/>
+                <rect x="6" y="6" width="4" height="4" fill="#a7f3d0"/>
+                <rect x="3" y="13" width="10" height="2" fill="#475569"/>
+              </svg>
+              <div class="text-left">
+                <div id="fusion-heading" class="text-sm text-slate-400 leading-none">HELMET REPORT</div>
+                <div id="fusion-score" class="font-pixel text-base sm:text-lg text-slate-300 mc-shadow mt-1">—</div>
+              </div>
+            </div>
+
+            <div id="fusion-banner-badge" role="status" class="py-1.5 px-2 bg-zinc-900 border-2 border-zinc-600 font-pixel text-xs sm:text-sm text-slate-300 mc-shadow">
+              WAITING FOR HELMET
+            </div>
+
+            <p id="fusion-reason" class="text-base sm:text-lg text-slate-200 leading-tight">
+              Sensor readings will appear when the base station receives a helmet packet.
+            </p>
+          </div>
+
+          <!-- Weighted Formula Breakdown -->
+          <div class="mc-slot p-2.5 text-left space-y-1.5">
+            <div id="detail-heading" class="font-pixel text-[9px] text-slate-400">HELMET TELEMETRY</div>
+            <div class="grid grid-cols-3 gap-1.5 text-center text-base">
+              <div class="bg-zinc-900 border border-zinc-700 p-1">
+                <div id="label-gas" class="text-amber-300 text-sm">SOS</div>
+                <div id="sub-gas" class="font-pixel text-xs text-white">—</div>
+              </div>
+              <div class="bg-zinc-900 border border-zinc-700 p-1">
+                <div id="label-bio" class="text-rose-300 text-sm">STRAP</div>
+                <div id="sub-bio" class="font-pixel text-xs text-white">—</div>
+              </div>
+              <div class="bg-zinc-900 border border-zinc-700 p-1">
+                <div id="label-env" class="text-sky-300 text-sm">PACKET AGE</div>
+                <div id="sub-env" class="font-pixel text-xs text-white">—</div>
+              </div>
             </div>
           </div>
-          <div class="map-wrap">
-            <svg id="mineMap" viewBox="0 0 900 430" role="img" aria-label="Interactive mine topology">
-              <defs>
-                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#3fbf8f" />
-                </marker>
-                <radialGradient id="gas">
-                  <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.42" />
-                  <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.02" />
-                </radialGradient>
-                <radialGradient id="heat">
-                  <stop offset="0%" stop-color="#ff8f3d" stop-opacity="0.48" />
-                  <stop offset="100%" stop-color="#ff8f3d" stop-opacity="0.04" />
-                </radialGradient>
-              </defs>
-              <g id="depthGrid"></g>
-              <g id="hazardsLayer"></g>
-              <g id="tunnelsLayer"></g>
-              <g id="routesLayer"></g>
-              <g id="nodesLayer"></g>
-              <g id="workersLayer"></g>
-            </svg>
-          </div>
-          <div id="mapDetails" class="map-details">Select a worker or tunnel for location details.</div>
-        </section>
+        </div>
 
-        <section class="panel vitals-panel" aria-label="Worker vital signs">
-          <div class="panel-head">
-            <h2>Worker Details</h2>
-            <span id="statusBadge" class="status-badge normal">Normal</span>
+        <!-- Transparent Shaft Viewport Frame (Highlights the live pixel miner & minecart in the background!) -->
+        <div class="mc-panel p-2.5 flex-1 min-h-[180px] flex flex-col justify-between bg-transparent">
+          <div class="flex items-center justify-between bg-black/75 px-2.5 py-1 border border-zinc-700">
+            <span class="font-pixel text-[9px] text-emerald-300">PIXEL SHAFT VIEW</span>
+            <span id="miner-action-label" class="text-base text-amber-200">HELMET STATUS: —</span>
           </div>
-          <div id="detailCard" class="detail-card"></div>
-        </section>
-      </main>
+          <div class="flex-1"></div>
+          <div class="bg-black/75 px-2.5 py-1 border border-zinc-700 flex justify-between text-base text-slate-300">
+            <span>VISOR: <strong id="visor-color-text" class="text-slate-300">—</strong></span>
+            <span>SIGNAL: <strong id="shaft-air-text" class="text-slate-300">—</strong></span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT GUI PANEL: GAS DETECTOR ARRAY (MQ-7, MQ-4, MQ-135) -->
+      <section class="lg:col-span-4 mc-panel p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between border-b-2 border-zinc-700 pb-2">
+          <h2 class="font-pixel text-[11px] sm:text-xs text-amber-400 mc-shadow">GAS DETECTOR ARRAY</h2>
+          <span class="text-base text-slate-400">MQ-7 / 4 / 135</span>
+        </div>
+
+        <!-- MQ-7: Carbon Monoxide -->
+        <div class="mc-slot p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-lg text-amber-200">MQ-7 // CARBON MONOXIDE</span>
+            <span id="badge-mq7" class="px-2 py-0.5 bg-zinc-900 border border-zinc-600 text-slate-300 font-pixel text-[9px]">—</span>
+          </div>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+            <div>
+              <span id="val-mq7" class="font-pixel text-2xl text-white mc-shadow">—</span>
+              <span class="gas-unit text-base text-slate-400 ml-1 whitespace-nowrap">RAW ADC</span>
+            </div>
+            <span id="limits-mq7" class="text-base text-amber-300 whitespace-nowrap"></span>
+          </div>
+          <!-- Segmented XP Bar with Threshold Marker -->
+          <div class="relative mc-xp-bar h-5 w-full">
+            <div id="bar-mq7" class="mc-xp-fill h-full bg-emerald-500" style="width: 0%;"></div>
+            <div class="absolute top-0 bottom-0 w-1 bg-yellow-400" style="left: 0" hidden></div>
+            <div class="absolute top-0 bottom-0 w-1 bg-red-500" style="left: 0" hidden></div>
+          </div>
+        </div>
+
+        <!-- MQ-4: Methane (CH4) -->
+        <div class="mc-slot p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-lg text-cyan-200">MQ-4 // METHANE (CH₄)</span>
+            <span id="badge-mq4" class="px-2 py-0.5 bg-zinc-900 border border-zinc-600 text-slate-300 font-pixel text-[9px]">—</span>
+          </div>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+            <div>
+              <span id="val-mq4" class="font-pixel text-2xl text-white mc-shadow">—</span>
+              <span class="gas-unit text-base text-slate-400 ml-1 whitespace-nowrap">RAW ADC</span>
+            </div>
+            <span id="limits-mq4" class="text-base text-cyan-300 whitespace-nowrap">—</span>
+          </div>
+          <div class="relative mc-xp-bar h-5 w-full">
+            <div id="bar-mq4" class="mc-xp-fill h-full bg-emerald-500" style="width: 0%;"></div>
+            <div class="absolute top-0 bottom-0 w-1 bg-yellow-400" style="left: 0" hidden></div>
+            <div class="absolute top-0 bottom-0 w-1 bg-red-500" style="left: 0" hidden></div>
+          </div>
+        </div>
+
+        <!-- MQ-135: Air Quality / Fumes -->
+        <div class="mc-slot p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-lg text-lime-200">MQ-135 // NH₃ CHANNEL</span>
+            <span id="badge-mq135" class="px-2 py-0.5 bg-zinc-900 border border-zinc-600 text-slate-300 font-pixel text-[9px]">—</span>
+          </div>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+            <div>
+              <span id="val-mq135" class="font-pixel text-2xl text-white mc-shadow">—</span>
+              <span class="gas-unit text-base text-slate-400 ml-1 whitespace-nowrap">RAW ADC</span>
+            </div>
+            <span id="limits-mq135" class="text-base text-lime-300 whitespace-nowrap">—</span>
+          </div>
+          <div class="relative mc-xp-bar h-5 w-full">
+            <div id="bar-mq135" class="mc-xp-fill h-full bg-emerald-500" style="width: 0%;"></div>
+            <div class="absolute top-0 bottom-0 w-1 bg-yellow-400" style="left: 0" hidden></div>
+            <div class="absolute top-0 bottom-0 w-1 bg-red-500" style="left: 0" hidden></div>
+          </div>
+        </div>
+      </section>
+
     </div>
-    <script src="app.js"></script>
-  </body>
+
+    <!-- BOTTOM PANEL: REDSTONE TELEMETRY GRAPH & MINECRAFT CHAT LOG -->
+    <section class="mc-panel p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Pixel Rolling Line Chart (6 Columns) -->
+      <div class="lg:col-span-6 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-zinc-700 pb-1.5">
+          <h3 id="trend-title" class="font-pixel text-[10px] sm:text-xs text-red-400 mc-shadow">HELMET TRENDS (30 PKTS)</h3>
+          <div class="flex items-center gap-3 text-base">
+            <span id="trend-gas" class="text-amber-300">■ PEAK ADC (%)</span>
+            <span id="trend-bio" class="text-rose-400">■ SpO₂ (%)</span>
+            <span class="text-sky-300">■ TEMP (°C)</span>
+          </div>
+        </div>
+        <div class="mc-slot p-2 h-44">
+          <canvas id="pixel-trend-canvas" role="img" aria-label="Last 30 telemetry packets" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+
+      <!-- Minecraft Chat Style [ESP32-HELMET] Console + JSON Drawer Button (6 Columns) -->
+      <div class="lg:col-span-6 flex flex-col justify-between space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-zinc-700 pb-1.5">
+          <h3 class="font-pixel text-[10px] sm:text-xs text-emerald-300 mc-shadow">TELEMETRY LOG</h3>
+          <div class="flex items-center gap-2">
+            <button id="open-json" class="mc-hotbar-btn px-2.5 py-1 font-pixel text-[9px] text-amber-300 cursor-pointer">
+              { } ESP32 JSON
+            </button>
+            <button id="clear-log" class="mc-hotbar-btn px-2 py-1 font-pixel text-[9px] text-slate-300 cursor-pointer">
+              CLEAR
+            </button>
+          </div>
+        </div>
+
+        <div id="mc-chat-log" aria-label="Telemetry log" class="mc-slot mc-chat-scroll p-3 h-44 overflow-y-auto bg-black/85 space-y-1 text-lg leading-snug">
+          <!-- Chat lines dynamically appended -->
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <dialog id="json-modal" aria-labelledby="json-title" class="mc-panel max-w-xl w-[calc(100%-2rem)] p-4 space-y-3 text-slate-100">
+    <form method="dialog" class="space-y-3">
+      <div class="flex items-center justify-between border-b-2 border-zinc-700 pb-2">
+        <h2 id="json-title" class="font-pixel text-xs text-amber-300 mc-shadow">ESP32 PACKET FORMAT</h2>
+        <button aria-label="Close packet format" class="font-pixel text-xs text-red-400 hover:text-red-300 cursor-pointer">[X]</button>
+      </div>
+      <p class="text-lg text-slate-300">
+        Example body for HTTP POST /api/readings. Configure your helmet to send its own readings.
+      </p>
+      <pre id="live-json-preview" class="mc-slot p-3 text-base sm:text-lg text-emerald-300 overflow-x-auto leading-tight"></pre>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btn-copy-json" class="mc-hotbar-btn px-3 py-2 font-pixel text-[10px] text-cyan-300 cursor-pointer">
+          COPY EXAMPLE
+        </button>
+        <button class="mc-hotbar-btn px-3 py-2 font-pixel text-[10px] text-slate-200 cursor-pointer">
+          DONE
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/assets/app.js"></script>
+</body>
 </html>
