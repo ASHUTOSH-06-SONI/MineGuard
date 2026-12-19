@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 src/backend/mineguard.db
 src/backend/mineguard.db-journal
+/node_modules/

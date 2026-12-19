@@ -9,11 +9,19 @@ import random
 import sqlite3
 import tempfile
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
+if __package__:
+    from .helmet import create_helmet_router, create_helmet_table
+else:
+    from helmet import create_helmet_router, create_helmet_table
 
 
 app = FastAPI(title="MineGuard Base Station API", version="0.1.0")
@@ -32,6 +40,7 @@ if not os.access(writeable_dir, os.W_OK):
     DB_PATH = os.path.join(tempfile.gettempdir(), "mineguard.db")
 else:
     DB_PATH = default_db_path
+DB_PATH = os.environ.get("MINEGUARD_DB_PATH") or DB_PATH
 
 REGULATORY_THRESHOLDS = {
     "hr_warning": 120,
@@ -533,6 +542,9 @@ def _connect_db() -> sqlite3.Connection:
     return conn
 
 
+app.include_router(create_helmet_router(_connect_db))
+
+
 def init_db() -> None:
     conn = _connect_db()
     try:
@@ -663,6 +675,7 @@ def init_db() -> None:
             if column_name not in worker_columns:
                 conn.execute(f"ALTER TABLE workers ADD COLUMN {column_name} {column_type}")
 
+        create_helmet_table(conn)
         conn.commit()
     finally:
         conn.close()
@@ -825,6 +838,15 @@ async def startup_event() -> None:
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "online", "timestamp": utcnow().isoformat()}
+
+
+dashboard_directory = Path(__file__).resolve().parents[2] / "public"
+app.mount("/assets", StaticFiles(directory=dashboard_directory / "assets", check_dir=False), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+def dashboard() -> FileResponse:
+    return FileResponse(dashboard_directory / "index.html")
 
 
 @app.get("/api/workers")

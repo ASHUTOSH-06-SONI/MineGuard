@@ -1,53 +1,55 @@
 # MineGuard Command Center
 
-Real-time mining rescue operations dashboard prototype based on the MineGuard specification.
+The pixel dashboard shows live ESP32 helmet telemetry and includes a separate scenario simulator. The FastAPI service also provides the original worker, hazard, and route APIs.
 
-## Project structure
+## Run locally
 
-```text
-README.md
-src/
-  backend/
-    main.py
-    requirements.txt
-  frontend/
-    index.html
-    styles.css
-    app.js
-```
-
-## Frontend
-
-The frontend is a static dashboard prototype with simulated telemetry.
+From the repository root:
 
 ```bash
-cd src/frontend
-python3 -m http.server 8000
-```
-
-Then visit `http://localhost:8000`.
-
-## Backend
-
-The backend is a FastAPI scaffold with REST endpoints and a WebSocket telemetry stream.
-
-```bash
-cd src/backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --reload --port 8080
+uvicorn src.backend.main:app --host 0.0.0.0 --port 8080
 ```
 
-Available endpoints:
+Open `http://localhost:8080/` for live telemetry or `http://localhost:8080/?mode=demo` for simulation. The live dashboard follows the first helmet it receives. Use `/?device=helmet-01` to select a specific helmet. The demo runs entirely in the browser.
 
-- `GET /health`
-- `GET /api/workers`
-- `GET /api/alerts/active`
-- `GET /api/mine/topology`
-- `GET /api/history`
-- `WS /ws/dashboard`
+## Connect an ESP32
 
-## Notes
+Set `MINEGUARD_HELMET_API_KEY` on the base station and send the same value in the helmet's `x-api-key` header. The server also recognizes the uploaded server's `API_KEY` setting. For a private development network, `MINEGUARD_ALLOW_UNAUTHENTICATED_READINGS=1` enables keyless writes when no key is configured. Ingest is disabled by default.
 
-The current frontend still runs independently so it can be opened quickly during demos. The backend mirrors the simulated operational data and is ready to be wired into the dashboard when live data integration begins.
+Point the helmet's HTTP POST at `http://<base-station-LAN-IP>:8080/api/readings` with `Content-Type: application/json`. The dashboard's **ESP32 JSON** button shows an example packet. Gas values are raw 12-bit ADC counts. A missing gas or environment measurement can be sent as `null`. Send `hr_valid` and `spo2_valid` as booleans, and provide the corresponding positive reading when valid. Use the firmware's `level_name` of `SAFE`, `WARNING`, `DANGER`, or `CRITICAL`.
+
+- `POST /api/readings` accepts helmet packets up to 100 KiB.
+- `GET /api/latest` returns `{ "empty": true }` or the latest packet with the server's receipt time and packet age in milliseconds. It accepts an optional `device_id` query parameter.
+- `GET /api/helmet/history` returns up to 500 accepted packets, oldest first, and accepts `device_id` and `limit`.
+
+Live status uses the helmet's reported level and SOS state. When the connection fails or the last packet is at least 10 seconds old, the dashboard hides current readings and labels the last status. It never fills live gaps with demo values.
+
+For a live deployment, serve the dashboard and API together from a base station with a persistent SQLite volume. Set `MINEGUARD_DB_PATH` to a file on that volume. The read endpoints expose helmet telemetry to dashboard viewers, so restrict access to the base station or its proxy. The checked-in Vercel configuration serves the dashboard and routes API calls but provides no shared persistent SQLite volume across instances.
+
+## Existing API
+
+The health, workers, alerts, mine topology, worker history, worker risk, scenario replay, route replanning, and `/ws/dashboard` routes remain available. `/api/history` still returns worker history. Raw helmet measurements are stored in their own table and do not feed the existing worker risk or routing calculations.
+
+## Tests
+
+```bash
+pip install pytest httpx
+python -m pytest -q
+```
+
+The browser regression test uses fixture packets and needs no running server:
+
+```bash
+npm install --no-save --package-lock=false playwright@1.58.2
+npx playwright install chromium
+node --test tests/dashboard.browser.cjs
+```
+
+The dashboard CSS is checked in. To rebuild it after changing styles or utility classes:
+
+```bash
+npx --yes tailwindcss@3.4.17 -i src/frontend/styles.css -o public/assets/styles.css --content './public/**/*.{html,js}'
+```
