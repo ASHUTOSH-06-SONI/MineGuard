@@ -2,3 +2,6 @@
   base = "src/frontend"
   command = "mkdir -p public && cp -R ../../public/. public/"
   publish = "public"
+
+[context.deploy-preview]
+  command = "mkdir -p public && cp -R ../../public/. public/ && cp netlify-preview.redirects public/_redirects"

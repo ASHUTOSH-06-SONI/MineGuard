@@ -56,4 +56,4 @@ npx --yes tailwindcss@3.4.17 -i src/frontend/styles.css -o public/assets/styles.
 
 ## Netlify preview
 
-Netlify stages the checked-in `public/` assets from its frontend build directory. Use the Deploy Preview for this branch to review the dashboard before release. Demo mode works on the static preview. Live mode requires the FastAPI service described above and same-origin routing for `/api/latest` and `/api/helmet/history` on the deployed dashboard.
+Netlify stages the checked-in `public/` assets from its frontend build directory. Deploy Previews forward `/api/latest` and `/api/helmet/history` to the existing Render backend at `mineguard-650x.onrender.com`. Helmets still send readings directly to the FastAPI base station. The preview shows **Waiting for helmet** when the service has no readings. Demo mode runs entirely in the browser.
