@@ -53,3 +53,7 @@ The dashboard CSS is checked in. To rebuild it after changing styles or utility 
 ```bash
 npx --yes tailwindcss@3.4.17 -i src/frontend/styles.css -o public/assets/styles.css --content './public/**/*.{html,js}'
 ```
+
+## Netlify preview
+
+Netlify publishes the checked-in `public/` directory with no build command. Use the Deploy Preview for this branch to review the dashboard before release. Demo mode works on the static preview. Live mode requires the FastAPI service described above and same-origin routing for `/api/latest` and `/api/helmet/history` on the deployed dashboard.
