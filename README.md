@@ -53,3 +53,7 @@ The dashboard CSS is checked in. To rebuild it after changing styles or utility 
 ```bash
 npx --yes tailwindcss@3.4.17 -i src/frontend/styles.css -o public/assets/styles.css --content './public/**/*.{html,js}'
 ```
+
+## Netlify preview
+
+Netlify stages the checked-in `public/` assets from its frontend build directory. Deploy Previews forward `/api/latest` and `/api/helmet/history` to the existing Render backend at `mineguard-650x.onrender.com`. Helmets still send readings directly to the FastAPI base station. The preview shows **Waiting for helmet** when the service has no readings. Demo mode runs entirely in the browser.
