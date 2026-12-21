@@ -3,5 +3,12 @@
   command = "mkdir -p public && cp -R ../../public/. public/"
   publish = "public"
 
-[context.deploy-preview]
-  command = "mkdir -p public && cp -R ../../public/. public/ && cp netlify-preview.redirects public/_redirects"
+[[redirects]]
+  from = "/api/latest"
+  to = "https://mineguard-650x.onrender.com/api/latest"
+  status = 200
+
+[[redirects]]
+  from = "/api/helmet/history"
+  to = "https://mineguard-650x.onrender.com/api/helmet/history"
+  status = 200

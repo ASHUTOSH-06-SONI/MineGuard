@@ -31,7 +31,7 @@ For a live deployment, serve the dashboard and API together from a base station 
 
 ## Connect an ESP32 over USB
 
-The USB bridge runs on the laptop with the ESP32 plugged in. Use a USB data cable and configure the sketch to print the same JSON object it sends to `POST /api/readings`, one complete object per line, using the board's USB serial port. For example, if the sketch already builds the JSON in `payload`, use `Serial.println(payload)` after it samples the sensors and computes the helmet status. Set the serial speed to match the sketch (115200 by default). USB connection does not calibrate sensors.
+Run the USB bridge on the laptop with the ESP32 plugged in, even when viewing a hosted dashboard. Use a USB data cable and configure the sketch to print the same JSON object it sends to `POST /api/readings`, one complete object per line, using the board's USB serial port. For example, if the sketch already builds the JSON in `payload`, use `Serial.println(payload)` after it samples the sensors and computes the helmet status. Set the serial speed to match the sketch (115200 by default). USB connection does not calibrate sensors.
 
 Install the bridge and list the ports with the board plugged in:
 
@@ -48,7 +48,7 @@ python -m src.backend.usb_bridge --usb-id VID:PID
 
 The bridge waits for the matching board and reconnects when it is plugged in again. If several adapters have the same USB ID, add `--usb-serial SERIAL` or select the listed port directly with `--port PORT`. Close Arduino Serial Monitor before starting the bridge if it has the port open.
 
-Open the local dashboard at `http://localhost:8080/`. For a hosted dashboard, point the bridge at the same FastAPI backend the dashboard uses with `--server https://your-backend.example`. Use one upload path per helmet to avoid duplicate packets. The dashboard shows received readings and applies its existing stale-data behavior when transmission stops.
+Open the local dashboard at `http://localhost:8080/`. For the MineGuard Netlify dashboard, run the bridge with `--server https://mineguard-650x.onrender.com` and use the ingest key configured on that Render service. The terminal reports when the base station accepts readings. Use one upload path per helmet to avoid duplicate packets. The dashboard shows received readings and applies its existing stale-data behavior when transmission stops.
 
 ## Existing API
 
@@ -75,6 +75,6 @@ The dashboard CSS is checked in. To rebuild it after changing styles or utility 
 npx --yes tailwindcss@3.4.17 -i src/frontend/styles.css -o public/assets/styles.css --content './public/**/*.{html,js}'
 ```
 
-## Netlify preview
+## Netlify dashboard
 
-Netlify stages the checked-in `public/` assets from its frontend build directory. Deploy Previews forward `/api/latest` and `/api/helmet/history` to the existing Render backend at `mineguard-650x.onrender.com`. Helmets still send readings directly to the FastAPI base station. The preview shows **Waiting for helmet** when the service has no readings. Demo mode runs entirely in the browser.
+Netlify stages the checked-in `public/` assets from its frontend build directory. Production and Deploy Previews forward `/api/latest` and `/api/helmet/history` to the Render backend at `mineguard-650x.onrender.com`. Send readings directly to the FastAPI base station. The dashboard shows **Waiting for helmet** when the service has no readings and **Base station unreachable** when it cannot read the API. Demo mode runs entirely in the browser.
