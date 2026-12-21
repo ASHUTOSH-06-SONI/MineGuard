@@ -29,6 +29,27 @@ Live status uses the helmet's reported level and SOS state. When the connection 
 
 For a live deployment, serve the dashboard and API together from a base station with a persistent SQLite volume. Set `MINEGUARD_DB_PATH` to a file on that volume. The read endpoints expose helmet telemetry to dashboard viewers, so restrict access to the base station or its proxy. The checked-in Vercel configuration serves the dashboard and routes API calls but provides no shared persistent SQLite volume across instances.
 
+## Connect an ESP32 over USB
+
+The USB bridge runs on the laptop with the ESP32 plugged in. Use a USB data cable and configure the sketch to print the same JSON object it sends to `POST /api/readings`, one complete object per line, using the board's USB serial port. For example, if the sketch already builds the JSON in `payload`, use `Serial.println(payload)` after it samples the sensors and computes the helmet status. Set the serial speed to match the sketch (115200 by default). USB connection does not calibrate sensors.
+
+Install the bridge and list the ports with the board plugged in:
+
+```bash
+pip install -r requirements-usb.txt
+python -m src.backend.usb_bridge --list-ports
+```
+
+Run the base station and set its existing `MINEGUARD_HELMET_API_KEY` in the bridge terminal. Replace `VID:PID` below with the board's USB ID from the port list.
+
+```bash
+python -m src.backend.usb_bridge --usb-id VID:PID
+```
+
+The bridge waits for the matching board and reconnects when it is plugged in again. If several adapters have the same USB ID, add `--usb-serial SERIAL` or select the listed port directly with `--port PORT`. Close Arduino Serial Monitor before starting the bridge if it has the port open.
+
+Open the local dashboard at `http://localhost:8080/`. For a hosted dashboard, point the bridge at the same FastAPI backend the dashboard uses with `--server https://your-backend.example`. Use one upload path per helmet to avoid duplicate packets. The dashboard shows received readings and applies its existing stale-data behavior when transmission stops.
+
 ## Existing API
 
 The health, workers, alerts, mine topology, worker history, worker risk, scenario replay, route replanning, and `/ws/dashboard` routes remain available. `/api/history` still returns worker history. Raw helmet measurements are stored in their own table and do not feed the existing worker risk or routing calculations.
