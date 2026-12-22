@@ -667,7 +667,7 @@ function setUptime(milliseconds) {
 }
 
 function configureGas(id, scale, warn, critical, unit) {
-  const markers = byId(`bar-${id}`).parentElement.querySelectorAll('[hidden]');
+  const markers = byId(`bar-${id}`).parentElement.querySelectorAll('[data-gas-limit]');
   [warn, critical].forEach((limit, index) => {
     markers[index].style.left = `${limit / scale * 100}%`;
     markers[index].title = `${limit} ${unit}`;
@@ -727,15 +727,39 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
   const active = fresh ? lastReading : null;
   const offline = !fresh && (lastReading !== null || connected === false);
   const link = fresh ? 'ESP32 ONLINE' : offline ? 'ESP32 OFFLINE' : 'WAITING FOR HELMET';
-  const severity = sceneLevel[reported];
-  const adverse = lastReading?.sos === true || severity === 'CRITICAL';
-  const statusColor = adverse ? 'danger' : !fresh || severity === 'CAUTION' ? 'warning' : 'normal';
-  const banner = active
-    ? active.sos ? 'SOS ACTIVE' : `HELMET: ${reported}`
-    : reported ? 'TELEMETRY STALE' : connected === false ? 'BASE STATION UNREACHABLE' : 'WAITING FOR HELMET';
+  const manualAlert = lastReading?.sos === true || lastReading?.buzzer_pressed === true;
+  const gasChannels = Object.entries(RAW_THRESHOLDS).map(([id, channel]) => {
+    const { field, label, warn, critical } = channel;
+    const limits = lastReading?.gas_limits?.[field];
+    return {
+      id, label, value: lastReading?.gas[field],
+      warn: limits?.warn ?? warn,
+      critical: limits?.danger ?? critical,
+    };
+  });
+  const criticalGas = gasChannels
+    .filter(({ value, critical }) => Number.isFinite(value) && value >= critical)
+    .map(({ label }) => label);
+  const dangerCauses = [];
+  if (manualAlert) dangerCauses.push('Manual SOS active');
+  if (criticalGas.length) dangerCauses.push(`Gas limit reached: ${criticalGas.join(', ')}`);
+  if (lastReading?.threshold_danger === true) dangerCauses.push('Helmet sensor limit reached');
+  if (lastReading?.fusion_danger === true) dangerCauses.push('Helmet fusion score reached the danger limit');
+  const danger = dangerCauses.length > 0 || sceneLevel[reported] === 'CRITICAL';
+  const level = danger && reported !== 'CRITICAL' ? 'DANGER' : reported;
+  const severity = sceneLevel[level];
+  const statusColor = danger ? 'danger' : !fresh || severity === 'CAUTION' ? 'warning' : 'normal';
+  let banner = connected === false ? 'BASE STATION UNREACHABLE' : 'WAITING FOR HELMET';
+  if (active) {
+    banner = danger ? 'DANGER' : `HELMET: ${reported}`;
+  } else if (lastReading) {
+    banner = danger ? 'DANGER · TELEMETRY STALE' : 'TELEMETRY STALE';
+  }
   let reason = 'Sensor readings will appear when the base station receives a helmet packet.';
   if (lastReading) {
-    const report = lastReading.reason || 'No reason sent by helmet.';
+    const details = dangerCauses.map((cause) => `${cause}.`);
+    if (lastReading.reason) details.push(`Helmet report: ${lastReading.reason}`);
+    const report = details.join(' ') || 'No reason sent by helmet.';
     reason = active ? report : `Last report: ${report}`;
   } else if (connected === false) {
     reason = 'Unable to read helmet telemetry from the base station.';
@@ -745,15 +769,16 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
   setText('node-label', `NODE: ${deviceId || '—'}`);
   setUptime(active?.uptime_ms);
   renderFusion(
-    adverse ? 'CRITICAL' : fresh ? severity : null,
-    reported ? `${fresh ? '' : 'LAST: '}${reported}` : '—',
+    danger || fresh ? severity : null,
+    level ? `${fresh ? '' : 'LAST: '}${level}` : '—',
     banner, reason, fresh || offline ? statusColor : 'neutral',
   );
-  setText('sub-gas', lastReading?.sos == null ? '—' : lastReading.sos ? 'ACTIVE' : 'OFF');
+  const manualAlertReported = lastReading?.sos != null || lastReading?.buzzer_pressed != null;
+  setText('sub-gas', manualAlert ? 'ACTIVE' : manualAlertReported ? 'OFF' : '—');
   setText('sub-bio', lastReading?.strapped == null ? '—' : lastReading.strapped ? 'CLOSED' : 'OPEN');
   setText('sub-env', age == null ? '—' : `${Math.floor(age / 1000)}s`);
   setText('detail-heading', active || !lastReading ? 'HELMET TELEMETRY' : 'LAST KNOWN HELMET TELEMETRY');
-  setText('miner-action-label', adverse && !fresh ? 'LAST REPORT: ALERT' : link);
+  setText('miner-action-label', danger && !fresh ? 'LAST REPORT: DANGER' : link);
   setText('shaft-air-text', fresh ? 'LIVE' : '—');
 
   const hr = active?.vitals.hr_valid ? Math.round(active.vitals.bpm) : null;
@@ -763,8 +788,9 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
   badge('badge-spo2', spo2 == null ? 'NO SIGNAL' : 'READING');
   setText('spo2-status-text', spo2 != null ? 'READING' : active?.vitals.finger === true ? 'MEASURING' : '—');
   const gas = { mq7: active?.gas.co, mq4: active?.gas.ch4, mq135: active?.gas.nh3 };
-  for (const [id, { warn, critical }] of Object.entries(RAW_THRESHOLDS)) {
-    updateGasCard(id, gas[id], ADC_MAX, warn, critical);
+  for (const { id, warn, critical, value } of gasChannels) {
+    configureGas(id, ADC_MAX, warn, critical, 'RAW ADC');
+    updateGasCard(id, active ? value : null, ADC_MAX, warn, critical);
   }
 
   if (lastLive.connection !== fresh) {
@@ -773,7 +799,7 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
     lastLive.connection = fresh;
   }
   if (lastReading && lastReading.reading_id !== lastLive.packetId) {
-    if (lastReading.sos === true && lastLive.sos !== true) {
+    if (manualAlert && lastLive.sos !== true) {
       appendChatLog('SOS', fresh ? 'Helmet SOS is active.' : 'Last helmet report showed an active SOS.', 'text-red-400');
     }
     if (lastReading.strapped === false && lastLive.strapped !== false) {
@@ -781,9 +807,9 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
     } else if (lastReading.strapped === true && lastLive.strapped === false) {
       appendChatLog('STRAP', 'Helmet strap reported closed.', 'text-emerald-400');
     }
-    if (reported !== state.lastLevel) {
-      appendChatLog('HELMET', `${fresh ? '' : 'Last report: '}${reported} · ${lastReading.reason || 'No reason sent.'}`);
-      state.lastLevel = reported;
+    if (level !== state.lastLevel) {
+      appendChatLog('HELMET', `${level} · ${reason}`, danger ? 'text-red-400' : 'text-slate-100');
+      state.lastLevel = level;
     }
     const now = Date.now();
     if (fresh && now - lastLive.lastLog >= 10000) {
@@ -791,7 +817,7 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
       lastLive.lastLog = now;
     }
     lastLive.packetId = lastReading.reading_id;
-    lastLive.sos = lastReading.sos;
+    lastLive.sos = manualAlert;
     lastLive.strapped = lastReading.strapped;
   }
 
@@ -961,8 +987,5 @@ if (demo) {
   const demoParams = new URLSearchParams(params);
   demoParams.set('mode', 'demo');
   byId('mode-switch').href = `?${demoParams}`;
-  for (const [id, { warn, critical }] of Object.entries(RAW_THRESHOLDS)) {
-    configureGas(id, ADC_MAX, warn, critical, 'RAW ADC');
-  }
   watchHelmet(params.get('device'), renderLive);
 }

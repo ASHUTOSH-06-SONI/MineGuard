@@ -25,13 +25,25 @@ Point the helmet's HTTP POST at `http://<base-station-LAN-IP>:8080/api/readings`
 - `GET /api/latest` returns `{ "empty": true }` or the latest packet with the server's receipt time and packet age in milliseconds. It accepts an optional `device_id` query parameter.
 - `GET /api/helmet/history` returns up to 500 accepted packets, oldest first, and accepts `device_id` and `limit`.
 
-Live status uses the helmet's reported level and SOS state. When the connection fails or the last packet is at least 10 seconds old, the dashboard hides current readings and labels the last status. It never fills live gaps with demo values.
+The live dashboard shows **DANGER** when the helmet reports `DANGER` or `CRITICAL`, a manual emergency button is active, an existing raw gas danger limit is reached, or the firmware reports a sensor or fusion danger. Existing helmets can keep sending `sos`. The optional boolean fields below let the firmware report each cause separately:
+
+- `buzzer_pressed` reports the manual emergency button. The sketch should keep sending the active alert until it is cleared so the dashboard can see a brief press.
+- `threshold_danger` reports that any sensor met its firmware danger criterion.
+- `fusion_danger` reports that the firmware's fusion score reached its configured danger cutoff.
+
+The optional `gas_limits` object supplies the helmet's raw ADC warning and danger limits. Its `co`, `ch4`, and `nh3` entries each contain `warn` and `danger`. The dashboard uses those values for the gas cards and Danger alert when the packet supplies them.
+
+When the connection fails or the last packet is at least 10 seconds old, the dashboard hides current readings and shows the last known status, including any danger alert. The demo runs separately.
 
 For a live deployment, serve the dashboard and API together from a base station with a persistent SQLite volume. Set `MINEGUARD_DB_PATH` to a file on that volume. The read endpoints expose helmet telemetry to dashboard viewers, so restrict access to the base station or its proxy. The checked-in Vercel configuration serves the dashboard and routes API calls but provides no shared persistent SQLite volume across instances.
 
 ## Connect an ESP32 over USB
 
-Run the USB bridge on the laptop with the ESP32 plugged in, even when viewing a hosted dashboard. Use a USB data cable and configure the sketch to print the same JSON object it sends to `POST /api/readings`, one complete object per line, using the board's USB serial port. For example, if the sketch already builds the JSON in `payload`, use `Serial.println(payload)` after it samples the sensors and computes the helmet status. Set the serial speed to match the sketch (115200 by default). USB connection does not calibrate sensors.
+For the supplied MineGuard monitor and its existing wiring, open `firmware/MineGuardUSB/MineGuardUSB.ino` in Arduino IDE and select the ESP32 board and port you already use. The sketch uses the Adafruit DHT sensor library, Adafruit Unified Sensor, and the SparkFun MAX3010x Pulse and Proximity Sensor Library. Set `DEVICE_ID` to a unique value if you run more than one helmet.
+
+This sketch sends a JSON reading each second at 115200 baud alongside the readable reports. It withholds gas values until the first sample after the original 60-second warm-up. It preserves the local buzzer behavior and keeps a brief SOS press active in dashboard telemetry for at least five seconds. The supplied sketch's overall status is the highest sensor severity. It does not calculate an independent numeric fusion score.
+
+Run the USB bridge on the laptop with the ESP32 plugged in, even when viewing a hosted dashboard. Use a USB data cable. If you have a different sketch, print one complete MineGuard JSON object per line to its USB serial port and match the bridge's baud rate to the sketch.
 
 Install the bridge and list the ports with the board plugged in:
 
