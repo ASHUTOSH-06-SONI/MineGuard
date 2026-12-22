@@ -16,6 +16,9 @@ from src.backend.helmet import HelmetReading
 TELEMETRY = HelmetReading(
     device_id="usb-test",
     gas={"co": 2876, "ch4": 101, "nh3": None},
+    gas_limits={"co": {"warn": 1300, "danger": 1700},
+                "ch4": {"warn": 1300, "danger": 1700},
+                "nh3": {"warn": 300, "danger": 750}},
     vitals={"bpm": None, "spo2": 96, "hr_valid": False, "spo2_valid": True},
     env={"temp": 25.6, "humidity": 48},
     level_name="DANGER",

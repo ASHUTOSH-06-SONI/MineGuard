@@ -30,6 +30,23 @@ class Gas(PacketModel):
     ch4: RawAdc | None
 
 
+class GasLimit(PacketModel):
+    warn: RawAdc
+    danger: RawAdc
+
+    @model_validator(mode="after")
+    def check_order(self) -> GasLimit:
+        if self.warn >= self.danger:
+            raise ValueError("gas warning limit must be below the danger limit")
+        return self
+
+
+class GasLimits(PacketModel):
+    co: GasLimit
+    nh3: GasLimit
+    ch4: GasLimit
+
+
 class Vitals(PacketModel):
     bpm: Annotated[float, Field(ge=0)] | None = None
     spo2: Annotated[float, Field(ge=0, le=100)] | None = None
@@ -54,6 +71,7 @@ class Environment(PacketModel):
 class HelmetReading(PacketModel):
     device_id: DeviceId
     gas: Gas
+    gas_limits: GasLimits | None = None
     vitals: Vitals
     env: Environment
     level_name: Literal["SAFE", "WARNING", "DANGER", "CRITICAL"]

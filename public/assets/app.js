@@ -667,7 +667,7 @@ function setUptime(milliseconds) {
 }
 
 function configureGas(id, scale, warn, critical, unit) {
-  const markers = byId(`bar-${id}`).parentElement.querySelectorAll('[hidden]');
+  const markers = byId(`bar-${id}`).parentElement.querySelectorAll('[data-gas-limit]');
   [warn, critical].forEach((limit, index) => {
     markers[index].style.left = `${limit / scale * 100}%`;
     markers[index].title = `${limit} ${unit}`;
@@ -728,11 +728,17 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
   const offline = !fresh && (lastReading !== null || connected === false);
   const link = fresh ? 'ESP32 ONLINE' : offline ? 'ESP32 OFFLINE' : 'WAITING FOR HELMET';
   const manualAlert = lastReading?.sos === true || lastReading?.buzzer_pressed === true;
-  const criticalGas = Object.values(RAW_THRESHOLDS)
-    .filter(({ field, critical }) => {
-      const value = lastReading?.gas[field];
-      return Number.isFinite(value) && value >= critical;
-    })
+  const gasChannels = Object.entries(RAW_THRESHOLDS).map(([id, channel]) => {
+    const { field, label, warn, critical } = channel;
+    const limits = lastReading?.gas_limits?.[field];
+    return {
+      id, label, value: lastReading?.gas[field],
+      warn: limits?.warn ?? warn,
+      critical: limits?.danger ?? critical,
+    };
+  });
+  const criticalGas = gasChannels
+    .filter(({ value, critical }) => Number.isFinite(value) && value >= critical)
     .map(({ label }) => label);
   const dangerCauses = [];
   if (manualAlert) dangerCauses.push('Manual SOS active');
@@ -782,8 +788,9 @@ function renderLive({ deviceId, lastReading, age, fresh, connected, chartReading
   badge('badge-spo2', spo2 == null ? 'NO SIGNAL' : 'READING');
   setText('spo2-status-text', spo2 != null ? 'READING' : active?.vitals.finger === true ? 'MEASURING' : '—');
   const gas = { mq7: active?.gas.co, mq4: active?.gas.ch4, mq135: active?.gas.nh3 };
-  for (const [id, { field, warn, critical }] of Object.entries(RAW_THRESHOLDS)) {
-    updateGasCard(id, active?.gas[field], ADC_MAX, warn, critical);
+  for (const { id, warn, critical, value } of gasChannels) {
+    configureGas(id, ADC_MAX, warn, critical, 'RAW ADC');
+    updateGasCard(id, active ? value : null, ADC_MAX, warn, critical);
   }
 
   if (lastLive.connection !== fresh) {
@@ -980,8 +987,5 @@ if (demo) {
   const demoParams = new URLSearchParams(params);
   demoParams.set('mode', 'demo');
   byId('mode-switch').href = `?${demoParams}`;
-  for (const [id, { warn, critical }] of Object.entries(RAW_THRESHOLDS)) {
-    configureGas(id, ADC_MAX, warn, critical, 'RAW ADC');
-  }
   watchHelmet(params.get('device'), renderLive);
 }

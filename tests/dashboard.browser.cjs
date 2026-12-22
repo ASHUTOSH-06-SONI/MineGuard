@@ -121,6 +121,26 @@ test("live telemetry fails stale and demo never sends or replaces readings", asy
 
   latest = { ...belowDanger, gas: { co: null, ch4: null, nh3: null }, reading_id: readingId++ };
   await waitForText(page, "#fusion-banner-badge", "HELMET: SAFE");
+  const gasLimits = {
+    co: { warn: 1300, danger: 1700 },
+    ch4: { warn: 1300, danger: 1700 },
+    nh3: { warn: 300, danger: 750 },
+  };
+  latest = {
+    ...belowDanger, gas: { co: null, ch4: null, nh3: null }, gas_limits: gasLimits,
+    level_name: "WARNING", reason: "Gas sensors warming up", reading_id: readingId++,
+  };
+  await waitForText(page, "#fusion-reason", "Helmet report: Gas sensors warming up");
+  assert.equal(await page.locator("#fusion-banner-badge").textContent(), "HELMET: WARNING");
+  assert.equal(await page.locator("#val-mq135").textContent(), "—");
+  assert.equal(await page.locator("#limits-mq135").textContent(), "WARN: 300 | CRIT: 750");
+  latest = {
+    ...belowDanger, gas: { co: 1115, ch4: 1115, nh3: 750 }, gas_limits: gasLimits, reading_id: readingId++,
+  };
+  await waitForText(page, "#fusion-reason", "Gas limit reached: NH₃.");
+  assert.equal(await page.locator("#fusion-banner-badge").textContent(), "DANGER");
+  assert.equal(await page.locator("#badge-mq135").textContent(), "CRITICAL");
+
   latest = { ...belowDanger, reading_id: readingId++, level_name: "WARNING" };
   await waitForText(page, "#fusion-banner-badge", "HELMET: WARNING");
   unavailable = true;
@@ -130,7 +150,7 @@ test("live telemetry fails stale and demo never sends or replaces readings", asy
   await page.getByRole("button", { name: "ESP32 JSON" }).click();
   const example = JSON.parse(await page.locator("#live-json-preview").textContent());
   assert.equal(example.device_id, "helmet-01");
-  assert.equal(example.gas.co, 1260);
+  assert.equal(example.gas.co, 1450);
   await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: "OPEN DEMO" }).click();
