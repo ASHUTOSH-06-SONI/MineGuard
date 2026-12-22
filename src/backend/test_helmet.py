@@ -44,7 +44,14 @@ def test_helmet_round_trip_preserves_legacy_worker_data(client, packet, monkeypa
 
     monkeypatch.setattr(helmet, "reading_timestamp", lambda: 23000)
     response = client.get("/api/latest")
-    stored = {**packet, "received_at": 10000, "reading_id": 1}
+    stored = {
+        **packet,
+        "buzzer_pressed": None,
+        "threshold_danger": None,
+        "fusion_danger": None,
+        "received_at": 10000,
+        "reading_id": 1,
+    }
     assert response.json() == {**stored, "age_ms": 13000}
     assert response.headers["cache-control"] == "no-store"
     assert client.get("/api/helmet/history").json() == [stored]
@@ -53,6 +60,14 @@ def test_helmet_round_trip_preserves_legacy_worker_data(client, packet, monkeypa
     # When the server clock goes backwards the packet is not reported as fresh.
     monkeypatch.setattr(helmet, "reading_timestamp", lambda: 9900)
     assert client.get("/api/latest").json()["age_ms"] is None
+
+
+@pytest.mark.parametrize("flag", ["sos", "buzzer_pressed", "threshold_danger", "fusion_danger"])
+def test_danger_flags_survive_ingest_and_history(client, packet, flag):
+    reading = {**packet, "level_name": "SAFE", "sos": False, flag: True}
+    assert client.post("/api/readings", json=reading, headers=KEY).status_code == 200
+    assert client.get("/api/latest").json()[flag] is True
+    assert client.get("/api/helmet/history").json()[0][flag] is True
 
 
 def test_ingest_requires_configured_key_or_explicit_private_mode(client, packet, monkeypatch):

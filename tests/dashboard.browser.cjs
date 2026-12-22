@@ -69,18 +69,19 @@ test("live telemetry fails stale and demo never sends or replaces readings", asy
   assert.equal(await page.locator("#fusion-score").textContent(), "—");
 
   latest = packet;
-  await waitForText(page, "#fusion-banner-badge", "SOS ACTIVE");
+  await waitForText(page, "#fusion-banner-badge", "DANGER");
   assert.equal(await page.locator("#fusion-score").textContent(), "DANGER");
   assert.equal(await page.locator("#val-mq7").textContent(), "3250");
   assert.equal(await page.locator("#val-hr").textContent(), "—");
   assert.equal(await page.locator("#val-spo2").textContent(), "91");
   assert.equal(await page.locator("#sub-bio").textContent(), "OPEN");
-  assert.equal(await page.locator("#fusion-reason").textContent(), packet.reason);
+  assert.equal(await page.locator("#fusion-reason").textContent(),
+    `Manual SOS active. Gas limit reached: CO. Helmet report: ${packet.reason}`);
   assert.equal(await page.locator("#fusion-reason strong").count(), 0);
   assert.equal(await page.locator("#mc-chat-log strong:has-text('[SOS]')").count(), 1);
 
   latest = { ...packet, age_ms: 10500 };
-  await waitForText(page, "#fusion-banner-badge", "TELEMETRY STALE");
+  await waitForText(page, "#fusion-banner-badge", "DANGER · TELEMETRY STALE");
   assert.equal(await page.locator("#fusion-score").textContent(), "LAST: DANGER");
   assert.equal(await page.locator("#sub-gas").textContent(), "ACTIVE");
   assert.equal(await page.locator("#val-mq7").textContent(), "—");
@@ -88,7 +89,39 @@ test("live telemetry fails stale and demo never sends or replaces readings", asy
   assert.equal(await page.locator("#mc-chat-log strong:has-text('[SOS]')").count(), 1);
   assert.ok(requests.some(({ url }) => url.pathname === "/api/latest" && url.searchParams.get("device_id") === "helmet-01"));
 
-  latest = { ...packet, reading_id: 2, sos: false, level_name: "WARNING" };
+  const belowDanger = {
+    ...packet,
+    gas: { co: 2999, ch4: 2799, nh3: 2999 },
+    sos: false,
+    level_name: "SAFE",
+    reason: null,
+  };
+  let readingId = 2;
+  latest = { ...belowDanger, reading_id: readingId++ };
+  await waitForText(page, "#fusion-banner-badge", "HELMET: SAFE");
+
+  const dangerCases = [
+    [{ sos: true }, "Manual SOS active."],
+    [{ gas: { ...belowDanger.gas, co: 3000 } }, "Gas limit reached: CO."],
+    [{ gas: { ...belowDanger.gas, ch4: 2800 } }, "Gas limit reached: CH₄."],
+    [{ gas: { ...belowDanger.gas, nh3: 3000 } }, "Gas limit reached: NH₃."],
+    [{ buzzer_pressed: true }, "Manual SOS active."],
+    [{ threshold_danger: true }, "Helmet sensor limit reached."],
+    [{ fusion_danger: true }, "Helmet fusion score reached the danger limit."],
+  ];
+  for (const [trigger, reason] of dangerCases) {
+    latest = { ...belowDanger, ...trigger, reading_id: readingId++ };
+    await waitForText(page, "#fusion-reason", reason);
+    assert.equal(await page.locator("#fusion-banner-badge").textContent(), "DANGER");
+    assert.equal(await page.locator("#fusion-score").textContent(), "DANGER");
+  }
+  latest = { ...belowDanger, level_name: "CRITICAL", reading_id: readingId++ };
+  await waitForText(page, "#fusion-score", "CRITICAL");
+  assert.equal(await page.locator("#fusion-banner-badge").textContent(), "DANGER");
+
+  latest = { ...belowDanger, gas: { co: null, ch4: null, nh3: null }, reading_id: readingId++ };
+  await waitForText(page, "#fusion-banner-badge", "HELMET: SAFE");
+  latest = { ...belowDanger, reading_id: readingId++, level_name: "WARNING" };
   await waitForText(page, "#fusion-banner-badge", "HELMET: WARNING");
   unavailable = true;
   await waitForText(page, "#fusion-banner-badge", "TELEMETRY STALE");

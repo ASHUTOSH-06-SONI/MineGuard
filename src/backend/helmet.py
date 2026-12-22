@@ -59,6 +59,9 @@ class HelmetReading(PacketModel):
     level_name: Literal["SAFE", "WARNING", "DANGER", "CRITICAL"]
     reason: Annotated[str, Field(max_length=500)] | None = None
     sos: bool | None = None
+    buzzer_pressed: bool | None = None
+    threshold_danger: bool | None = None
+    fusion_danger: bool | None = None
     strapped: bool | None = None
     uptime_ms: Annotated[int, Field(ge=0, le=2**53 - 1)] | None = None
 

@@ -1,8 +1,8 @@
 export const ADC_MAX = 4095;
 export const RAW_THRESHOLDS = {
-  mq7: { warn: 1200, critical: 3000 },
-  mq4: { warn: 1000, critical: 2800 },
-  mq135: { warn: 1200, critical: 3000 },
+  mq7: { field: "co", label: "CO", warn: 1200, critical: 3000 },
+  mq4: { field: "ch4", label: "CH₄", warn: 1000, critical: 2800 },
+  mq135: { field: "nh3", label: "NH₃", warn: 1200, critical: 3000 },
 };
 export const HELMET_PACKET_EXAMPLE = {
   device_id: "helmet-01",
@@ -13,6 +13,9 @@ export const HELMET_PACKET_EXAMPLE = {
   level_name: "WARNING",
   reason: "CO warning",
   sos: false,
+  buzzer_pressed: false,
+  threshold_danger: false,
+  fusion_danger: false,
   strapped: true,
 };
 

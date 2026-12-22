@@ -25,7 +25,13 @@ Point the helmet's HTTP POST at `http://<base-station-LAN-IP>:8080/api/readings`
 - `GET /api/latest` returns `{ "empty": true }` or the latest packet with the server's receipt time and packet age in milliseconds. It accepts an optional `device_id` query parameter.
 - `GET /api/helmet/history` returns up to 500 accepted packets, oldest first, and accepts `device_id` and `limit`.
 
-Live status uses the helmet's reported level and SOS state. When the connection fails or the last packet is at least 10 seconds old, the dashboard hides current readings and labels the last status. It never fills live gaps with demo values.
+The live dashboard shows **DANGER** when the helmet reports `DANGER` or `CRITICAL`, a manual emergency button is active, an existing raw gas danger limit is reached, or the firmware reports a sensor or fusion danger. Existing helmets can keep sending `sos`. The optional boolean fields below let the firmware report each cause separately:
+
+- `buzzer_pressed` reports the manual emergency button. The sketch should keep sending the active alert until it is cleared so the dashboard can see a brief press.
+- `threshold_danger` reports that any sensor met its firmware danger criterion.
+- `fusion_danger` reports that the firmware's fusion score reached its configured danger cutoff.
+
+When the connection fails or the last packet is at least 10 seconds old, the dashboard hides current readings and shows the last known status, including any danger alert. The demo runs separately.
 
 For a live deployment, serve the dashboard and API together from a base station with a persistent SQLite volume. Set `MINEGUARD_DB_PATH` to a file on that volume. The read endpoints expose helmet telemetry to dashboard viewers, so restrict access to the base station or its proxy. The checked-in Vercel configuration serves the dashboard and routes API calls but provides no shared persistent SQLite volume across instances.
 

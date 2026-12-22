@@ -21,6 +21,9 @@ TELEMETRY = HelmetReading(
     level_name="DANGER",
     reason="CO sensor warning",
     sos=True,
+    buzzer_pressed=True,
+    threshold_danger=True,
+    fusion_danger=True,
     strapped=False,
 )
 
